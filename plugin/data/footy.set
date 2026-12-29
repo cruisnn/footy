@@ -1,0 +1,15 @@
+Footy
+1|Enable Footy in offline Freeplay|footy_enabled
+0|Cardinal Mastery|footy_mode 0
+0|Recovery Snap|footy_mode 1
+0|DAR Flow|footy_mode 2
+0|60s Time Attack|footy_mode 3
+0|Retry target|footy_retry
+0|Skip target|footy_skip
+0|Reset session|footy_reset_session
+4|Hover height (uu)|footy_hover_height|200|1800
+4|Tolerance (degrees)|footy_tolerance_deg|1|30
+4|Hold time (ms)|footy_hold_ms|50|1000
+4|Wireframe scale|footy_wireframe_scale|1|2
+1|Show HUD|footy_show_hud
+1|Park the ball|footy_hide_ball
