@@ -22,12 +22,12 @@ export class Rotation {
   step({ roll = 0, pitch = 0, yaw = 0 }) {
     const v = this.velocity,
       avg = this.#before.copy(v)
-    const ax = -TORQUE[1] * clamp(pitch)
-    const ay = -TORQUE[2] * clamp(yaw)
-    const az = TORQUE[0] * clamp(roll)
-    v.x += (ax + (ax * v.x <= 0 ? DRAG[1] * v.x : 0)) * DT
-    v.y += (ay + (ay * v.y <= 0 ? DRAG[2] * v.y : 0)) * DT
-    v.z += (az + DRAG[0] * v.z) * DT
+    const p = clamp(pitch),
+      y = clamp(yaw)
+    // Pitch and yaw lose drag with stick deflection, even during reversals.
+    v.x += (-TORQUE[1] * p + DRAG[1] * (1 - Math.abs(p)) * v.x) * DT
+    v.y += (-TORQUE[2] * y + DRAG[2] * (1 - Math.abs(y)) * v.y) * DT
+    v.z += (TORQUE[0] * clamp(roll) + DRAG[0] * v.z) * DT
     v.clampLength(0, MAX_SPEED)
 
     // Integrate the midpoint angular velocity using the quaternion exponential.

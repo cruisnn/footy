@@ -2,15 +2,13 @@ import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildCar, buildGhost } from './car.js'
 import { arena, flare } from './arena.js'
+import { FlightCamera } from './camera.js'
 
 export const cameras = ['Fixed Hover', 'Car-Follow Rear', 'Free Orbit']
-const rad = Math.PI / 180
-const origin = new T.Vector3()
-const up = new T.Vector3(0, 1, 0)
 
 export function createView(canvas, settings) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  const camera = new T.PerspectiveCamera(70, 1, 1, 24000)
+  const camera = new FlightCamera()
   const scene = new T.Scene()
   const env = new RoomEnvironment()
   const pmrem = new T.PMREMGenerator(renderer)
@@ -41,9 +39,9 @@ export function createView(canvas, settings) {
     const offset = camera.view.offsetY
     const x = (ndc.x * w) / 2,
       y = (-ndc.y * h) / 2
-    const scale = Math.min(1, h / 780, w / 740)
+    const scale = Math.min(1, h / 780, w / 620)
     tip.style.color = '#' + ghost.color.getHexString()
-    tip.style.opacity = Math.min(1, Math.hypot(x, y) / 24)
+    tip.style.opacity = Math.min(1, Math.hypot(x, y + offset) / 24)
     tip.style.transform =
       'translate(' + x + 'px,' + y + 'px) rotate(' + Math.atan2(y + offset, x) + 'rad) scale(' + scale + ')'
   }
@@ -99,9 +97,7 @@ export function createView(canvas, settings) {
   const lock = () => {
     flash = 1
   }
-  let azimuth = 0.68,
-    elevation = 0.34,
-    pointer = null
+  let pointer = null
   canvas.addEventListener('pointerdown', (e) => {
     if (settings.camera !== 2) return
     canvas.setPointerCapture(e.pointerId)
@@ -109,14 +105,14 @@ export function createView(canvas, settings) {
   })
   canvas.addEventListener('pointermove', (e) => {
     if (!pointer) return
-    azimuth -= (e.clientX - pointer[0]) * 0.009
-    elevation = T.MathUtils.clamp(elevation + (e.clientY - pointer[1]) * 0.009, -1.49, 1.49)
+    camera.azimuth -= (e.clientX - pointer[0]) * 0.009
+    camera.elevation = T.MathUtils.clamp(camera.elevation + (e.clientY - pointer[1]) * 0.009, -1.49, 1.49)
     pointer = [e.clientX, e.clientY]
   })
   canvas.addEventListener('lostpointercapture', () => {
     pointer = null
   })
-  let w, h, fov, dist
+  let w, h, fov
   function render(game, input, dt) {
     if (w !== canvas.clientWidth || h !== canvas.clientHeight || fov !== settings.fov) {
       w = canvas.clientWidth
@@ -124,27 +120,10 @@ export function createView(canvas, settings) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
       renderer.setSize(w, h, false)
       fov = settings.fov
-      camera.aspect = w / h
-      const aspect = Math.max(1.48, camera.aspect)
-      camera.fov = (2 * Math.atan(Math.tan((fov * rad) / 2) / aspect)) / rad
-      camera.updateProjectionMatrix()
-      const zoom = Math.tan(55 * rad) / Math.tan((fov * rad) / 2)
-      dist = 181 * Math.max(1, aspect / 1.84, 0.68 / camera.aspect) * (0.58 + 0.42 * zoom)
-      if (h < 520) dist *= 1.23
-      camera.setViewOffset(w, h, 0, w < 620 && h > 515 ? h * 0.036 : 0, w, h)
+      camera.frame(w, h, fov)
     }
     const q = game.body.q
-    camera.up.copy(up)
-    if (settings.camera === 1) {
-      camera.position.set(0, 0.29, 0.957).applyQuaternion(q)
-      camera.up.applyQuaternion(q)
-    } else {
-      const a = settings.camera === 2 ? azimuth : 0.68
-      const e = settings.camera === 2 ? elevation : 0.34
-      camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
-    }
-    camera.position.multiplyScalar(dist)
-    camera.lookAt(origin)
+    camera.aim(settings.camera, q)
     dust.rotation.y += dt * 0.012
     car.quaternion.copy(q)
     ghost.group.quaternion.copy(game.target)

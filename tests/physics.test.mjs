@@ -50,12 +50,29 @@ test('120 Hz trajectory is invariant across render rates', () => {
     assert.deepEqual(b.velocity, ref.velocity)
   }
 })
-test('unopposed pitch integrates constant acceleration by its analytic arc', () => {
+test('full pitch integrates constant acceleration by its analytic arc', () => {
   const b = new Rotation()
-  for (let i = 0; i < 30; i++) b.step({ pitch: 0.5 })
-  near(b.velocity.x, 12.1459978190807 * 0.5 * 0.25)
-  near(angularError(b.q, new Quaternion()), 0.5 * 12.1459978190807 * 0.5 * 0.25 ** 2)
+  for (let i = 0; i < 30; i++) b.step({ pitch: 1 })
+  near(b.velocity.x, 12.1459978190807 * 0.25)
+  near(angularError(b.q, new Quaternion()), 0.5 * 12.1459978190807 * 0.25 ** 2)
 })
+for (const [key, axis, sign, crossing] of [
+  ['roll', 'z', -1, 81],
+  ['pitch', 'x', 1, 96],
+  ['yaw', 'y', -1, 106],
+]) {
+  test(`full ${key} from rest first crosses 180° on tick ${crossing} in either direction`, () => {
+    for (const direction of [-1, 1]) {
+      const b = new Rotation()
+      for (let tick = 1; tick <= crossing; tick++) {
+        b.step({ [key]: direction })
+        // A shortest-arc error would fold back below π after the crossing.
+        const angle = 2 * Math.atan2(sign * direction * b.q[axis], b.q.w)
+        assert.equal(angle >= Math.PI, tick === crossing, `${key} ${direction} at tick ${tick}: ${angle} rad`)
+      }
+    }
+  })
+}
 test('combined rotations respect a vector cap of 5.5 rad/s and preserve unit attitude', () => {
   const b = new Rotation()
   let peak = 0
@@ -104,19 +121,33 @@ test('zero input decays exponentially at the specified per-axis rates', () => {
     near(b.velocity[k], 4 * (1 + d * DT) ** 120)
   }
 })
-test('pitch and yaw damp only when idle or braking, roll always damps', () => {
+test('partial pitch and yaw scale drag with input magnitude in both directions, roll keeps full drag', () => {
   for (const [i, axis, key, sign] of [
     [0, 'z', 'roll', -1],
     [1, 'x', 'pitch', 1],
     [2, 'y', 'yaw', -1],
   ]) {
-    for (const power of [-1, -0.25, 0, 0.25, 1]) {
+    for (const power of [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]) {
       const b = new Rotation()
       b.velocity[axis] = sign * 2
       b.step({ [key]: power })
-      const drag = i === 0 || power <= 0 ? DRAG[i] * 2 : 0
+      const drag = DRAG[i] * 2 * (i === 0 ? 1 : 1 - Math.abs(power))
       near(b.velocity[axis], sign * (2 + DT * (Math.abs(TORQUE[i]) * power + drag)))
     }
+  }
+})
+test('full pitch and yaw reversals cancel the initial rate in exactly as many ticks', () => {
+  for (const [key, axis] of [
+    ['pitch', 'x'],
+    ['yaw', 'y'],
+  ]) {
+    const b = new Rotation()
+    for (let i = 0; i < 30; i++) b.step({ [key]: 1 })
+    const peak = b.velocity[axis]
+    for (let i = 0; i < 30; i++) b.step({ [key]: -1 })
+    near(b.velocity[axis], 0)
+    for (let i = 0; i < 30; i++) b.step({ [key]: -1 })
+    near(b.velocity[axis], -peak)
   }
 })
 test('angular error uses the shortest full 3D arc, symmetric and antipode-invariant', () => {

@@ -1,6 +1,6 @@
 # Footy
 
-Practice aerial car control in a stationary hover. Match the gold car to the hologram, with the nose along the arrow and the roof toward the double chevron. The ghost turns from cyan through amber to emerald. Hold the full attitude within **10°** below **0.45 rad/s** for **0.25 seconds** to lock. The next target appears immediately.
+Practice aerial car control in a stationary hover. Match the gold car to the hologram, with the nose along the arrow and the roof toward the double chevron. The white hood marking points forward. Orange strips mark the dark underbody. The ghost turns from cyan through amber to emerald. Hold the full attitude within **10°** below **0.45 rad/s** for **0.25 seconds** to lock. The next target appears immediately.
 
 ![Footy in Cardinal Mastery](docs/preview.png)
 
@@ -35,20 +35,22 @@ Average time covers completed attempts in milliseconds. Efficiency is the mean s
 
 On localhost or HTTPS, press a controller button to expose it to the browser. Footy polls the first connected pad through the Web Gamepad API. Standard Xbox and DualSense layouts share button indices. Use **Settings → Controller** to switch sticks or assign buttons. The Keyboard tab works the same way. Conflicting assignments swap. Escape cancels capture. Audio starts after the browser permits playback following interaction.
 
-Drag the virtual stick or hold a DAR button on touchscreens. Use Fixed Hover for a stable view, Car-Follow Rear for a body-relative view, or drag the arena in Free Orbit. The default field of view is 110° horizontally on desktop. Portrait screens adapt the framing.
+Drag the virtual stick or hold a DAR button on touchscreens. Fixed Hover keeps the horizon level as the car rotates. Use Car-Follow Rear for a body-relative view, or drag the arena in Free Orbit. The default field of view is 110° horizontally on widescreen displays. Narrow screens adapt the framing.
 
 ## Rotation model
 
 The 120 Hz kernel in [src/physics.js](src/physics.js) uses the coefficients and average-rate update from [Smish’s aerial control analysis](https://www.smish.dev/rocket_league/aerial_control/). The implementation models rotation only. Boost adds jet effects and sound while position stays fixed.
 
-| Local axis | Torque | Damping |
-| --- | ---: | ---: |
-| Roll | −36.07956616966136 | −4.47166302201591 |
-| Pitch | −12.14599781908070 | −2.798194258050845 |
-| Yaw | 8.91962804287785 | −1.886491900437232 |
+With full input from rest on a single axis, the first tick at or beyond 180° is the same in both directions.
+
+| Local axis | Torque | Damping | First 180° tick | Time |
+| --- | ---: | ---: | ---: | ---: |
+| Roll | −36.07956616966136 | −4.47166302201591 | 81 | 675 ms |
+| Pitch | −12.14599781908070 | −2.798194258050845 | 96 | 800 ms |
+| Yaw | 8.91962804287785 | −1.886491900437232 | 106 | 883.33 ms |
 
 - Three.js local +X points right, +Y through the roof and −Z through the nose. Pulling down raises the nose. Right yaw turns clockwise from above. Left roll lowers the left wing.
-- Roll always damps. Footy uses the requested sign gate on pitch and yaw. Damping applies at zero input and when torque opposes the rate. The published empirical model instead scales drag by `1 − |input|`. This distinction matters at partial input and during braking. Exact retail-game parity has not been measured.
+- Roll always uses full damping. Pitch and yaw each scale damping by `1 − |input|`, including during reversals. Half input gives half damping, and full input removes damping on that axis.
 - The integrator clamps total speed to 5.5 rad/s, applies a unit quaternion increment from the mean angular rate, and re-expresses velocity in the rotated body frame. Error is `2 acos(min(1, |q · target|))`.
 - Cross mode removes and rescales the inner deadzone independently on each axis. Circular mode rescales magnitude and preserves direction before sensitivity. Defaults are 0.08 and 1.40, with each output limited to [−1, 1]. DAR permits yaw and roll together. Free roll routes horizontal stick to roll.
 
@@ -70,7 +72,7 @@ npm run test:browser
 FOOTY_FULL_TIMER=1 npm run test:browser
 ```
 
-The Node suite exercises the production integrator, input functions and drill logic directly. The browser suite serves the production build at a repository subpath, drives real keyboard and pointer events, checks browser errors, and refreshes [docs/preview.png](docs/preview.png). Physical controller behavior still needs a hardware pass.
+The Node suite exercises the production integrator, camera, input functions and drill logic directly. The browser suite serves the production build at a repository subpath, drives real keyboard and pointer events, checks browser errors, and refreshes the [1440 × 900 desktop preview](docs/preview.png) and [390 × 844 mobile preview](docs/preview-mobile.png). Physical controller behavior still needs a hardware pass.
 
 ## GitHub Pages
 

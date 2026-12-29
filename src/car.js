@@ -26,6 +26,12 @@ const roof = [
   [16, 23, 14, 17],
   [22, 22, 12, 15],
 ]
+const splitter = [
+  [-69, 21, -11, -8],
+  [-65, 33, -12, -6],
+  [-59, 35, -12, -6],
+  [-53, 34, -12, -7],
+]
 const axles = [-35, 36]
 function crossSection([z, w, b, t]) {
   const d = Math.min(3, (t - b) * 0.34)
@@ -56,9 +62,13 @@ function shell(stations) {
       }
     }
   }
+  return surface(points, indices)
+}
+
+function surface(points, indices) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geo.setIndex(indices)
+  if (indices) geo.setIndex(indices)
   geo.computeVertexNormals()
   return geo
 }
@@ -119,8 +129,16 @@ export function buildCar() {
   box(black, 0, -10, 0, 52, 10, 106, 3)
   box(carbon, 0, -14, 0, 33, 3, 86, 1)
   for (let k = -2; k <= 2; k++) box(black, k * 6, -15.5, 0, 2, 1.4, 78)
-  box(black, 0, -9, -65, 72, 7, 8, 2)
-  box(carbon, 0, -12.5, -54, 68, 2, 10, 0.8)
+  // Braced carbon floor and orange skid strips distinguish the belly in a tumble.
+  for (const s of [-1, 1]) {
+    box(gunmetal, s * 21, -15, 0, 3.8, 2.4, 87, 0.9)
+    for (const end of [-1, 1]) {
+      rod(gunmetal, V(s * 21, -16, end * 38), V(0, -16, end * 18), 1.4)
+    }
+    box(fire, s * 21, -16.3, 0, 2.6, 0.45, 37)
+  }
+  part(shell(splitter), black)
+  box(carbon, 0, -12.5, -57, 65, 2, 12, 0.8)
   box(gunmetal, 0, -6, -58, 22, 5, 2, 0.8)
   for (let i = -4; i <= 4; i++) box(black, i * 2.35, -6, -59, 1.3, 4, 1)
   // Wide rear diffuser, vents, brake LEDs, roll cage and a dual plane spoiler.
@@ -135,7 +153,13 @@ export function buildCar() {
   box(black, 0, 17.1, 4, 12, 0.32, 25)
   box(black, 0, 17.9, 10, 16, 2.1, 10, 1)
   box(gunmetal, 0, 17.5, 5, 12, 1, 1)
-  box(black, 0, 2.55, -33, 16, 0.48, 27, 0, -0.093)
+  // The white hood chevron points along local -Z, toward the running lights.
+  box(black, 0, 2.15, -37, 21, 0.48, 33, 0, -0.093)
+  const chevron = surface(
+    [0, 5, 0, 9, -1, 0, 9, -5, 0, 0, 1, 0, -9, -5, 0, -9, -1, 0],
+    [0, 3, 1, 1, 3, 2, 0, 5, 3, 3, 5, 4],
+  )
+  part(chevron, led, 0, 1.65, -46.5, -pi / 2 - 0.093)
   box(carbon, 0, 3, -32, 23, 2.2, 11, 1, -0.15)
   for (let i = 0; i < 4; i++) box(black, 0, 4.2, -36 + 2.6 * i, 19, 0.61, 1.5, 0.3, -0.25)
   for (const s of [-1, 1]) {
@@ -157,10 +181,11 @@ export function buildCar() {
     box(black, s * 36, 15, 50, 2, 7, 15, 0.8, -0.16)
     box(yellow, s * 37, 16, 50, 1, 4, 14, 0.32, -0.16)
     box(black, s * 9, 17.08, 4, 1.5, 0.26, 24)
-    box(black, s * 12, 2.4, -35, 1.6, 0.38, 26, 0, -0.09)
-    box(black, s * 22, -4, -55, 15, 6, 5, 1.4, 0, -s * 0.2)
-    box(led, s * 22, -3.3, -57, 13, 2.2, 2, 0.7, 0, -s * 0.2)
-    glow(car, s * 22, -3, -59, 28, 12, 0x82cfff, 0.62)
+    box(black, s * 13, 2.4, -35, 1.6, 0.38, 26, 0, -0.09)
+    box(black, s * 22, -3.5, -55, 18, 7, 6, 1.4, 0, -s * 0.2)
+    box(led, s * 22, -2.7, -58, 16, 3.1, 2, 0.7, 0, -s * 0.2)
+    box(led, s * 32.5, 2.6, -51, 10, 2.1, 3.5, 0.8, 0, -s * 0.34)
+    glow(car, s * 22, -2.7, -60, 31, 15, 0x82cfff, 0.85)
     box(black, s * 23, -1, 55, 17, 7, 4, 1.3)
     box(brake, s * 23, 0, 57, 15, 2.1, 1.1, 0.5)
     box(brake, s * 26, -2.5, 57, 9, 0.8, 1, 0.28)
@@ -232,7 +257,7 @@ export function buildCar() {
 export function buildGhost() {
   const group = new T.Group()
   const { part, rod, finish } = factory(group)
-  const edge = new T.MeshBasicMaterial({ transparent: true, opacity: 0.84, depthWrite: false })
+  const edge = new T.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })
   const fill = new T.MeshBasicMaterial({
     transparent: true,
     opacity: 0.15,
@@ -240,7 +265,7 @@ export function buildGhost() {
     side: T.DoubleSide,
   })
   const dim = edge.clone()
-  dim.opacity = 0.39
+  dim.opacity = 0.32
   const arrow = edge.clone()
   arrow.opacity = 0.99
   arrow.side = T.DoubleSide
@@ -253,11 +278,11 @@ export function buildGhost() {
     for (const i of [0, 1, 3, 4, 5, 6])
       line(
         contours.map((c) => c[i]),
-        0.29,
+        0.4,
       )
     for (const [j, c] of contours.entries()) {
       const end = j === 0 || j === contours.length - 1
-      line([...c, c[0]], end ? 0.32 : 0.17, end ? edge : dim)
+      line([...c, c[0]], end ? 0.4 : 0.17, end ? edge : dim)
     }
   }
   for (const s of [-1, 1]) {
@@ -292,7 +317,7 @@ export function buildGhost() {
         [41, 8, edge],
         [30, 13, dim],
       ]) {
-        part(new T.TorusGeometry(r, 0.33, 5, 32), mat, s * x, -5, z, 0, pi / 2)
+        part(new T.TorusGeometry(r, 0.42, 5, 32), mat, s * x, -5, z, 0, pi / 2)
       }
       part(new T.CylinderGeometry(13, 13, 11, 28), fill, s * 35, -5, z, 0, 0, pi / 2)
       for (let j = 0; j < 8; j++) {
@@ -329,10 +354,7 @@ export function buildGhost() {
     ],
     0.66,
   )
-  const vane = new T.BufferGeometry()
-  vane.setAttribute('position', new T.Float32BufferAttribute([0, 17, -4, 0, 59, 6, 0, 17, 22], 3))
-  vane.computeVertexNormals()
-  part(vane, dim)
+  part(surface([0, 17, -4, 0, 59, 6, 0, 17, 22]), dim)
   for (const h of [65, 72])
     line(
       [
@@ -356,7 +378,7 @@ export function buildGhost() {
       .lerp(cyan, a)
       .lerp(green, 1 - T.MathUtils.smoothstep(error, 0.08, 0.23))
     for (const m of [fill, dim, arrow]) m.color.copy(edge.color)
-    fill.opacity = 0.085 + a * 0.055
+    fill.opacity = 0.065 + a * 0.05
   }
   return { group, tint, color: edge.color }
 }
