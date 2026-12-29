@@ -1,5 +1,7 @@
 # Footy
 
+**PC** · [BakkesMod plugin](plugin/) for offline Freeplay. **Console or browser** · [Open the companion](https://cruisnn.github.io/footy/). The guide below covers the companion.
+
 Practice aerial car control in a stationary hover. Match the gold car to the hologram, with the nose along the arrow and the roof toward the double chevron. The white hood marking points forward. Orange strips mark the dark underbody. The ghost turns from cyan through amber to emerald. Hold the full attitude within **10°** below **0.45 rad/s** for **0.25 seconds** to lock. The next target appears immediately.
 
 ![Footy in Cardinal Mastery](docs/preview.png)

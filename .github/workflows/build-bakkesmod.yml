@@ -1,0 +1,40 @@
+name: Build BakkesMod plugin
+
+on:
+  push:
+    paths: ['plugin/**', '.github/workflows/build-bakkesmod.yml']
+  pull_request:
+    paths: ['plugin/**', '.github/workflows/build-bakkesmod.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-core-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
+  build-plugin-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bakkesmodorg/BakkesModSDK
+          ref: 479e8f571cf554b25f4eeb64d611dec4133edcaf
+          path: BakkesModSDK
+      - run: cmake -S plugin -B build -A x64 "-DBAKKESMOD_SDK_DIR=$PWD/BakkesModSDK"
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FootyPlugin-x64
+          if-no-files-found: error
+          path: |
+            build/Release/FootyPlugin.dll
+            plugin/data/footy.set

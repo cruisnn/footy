@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.16)
+project(FootyPlugin VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(BAKKESMOD_SDK_DIR "" CACHE PATH "Root of BakkesModSDK (BM218)")
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
+
+add_library(footy_core STATIC core/DrillEngine.cpp core/Wireframe.cpp)
+target_include_directories(footy_core PUBLIC core)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(footy_core_tests tests/core_tests.cpp)
+    target_link_libraries(footy_core_tests PRIVATE footy_core)
+    add_test(NAME footy_core_tests COMMAND footy_core_tests)
+
+    add_executable(adapter_mock_tests tests/adapter_mock_tests.cpp src/FootyPlugin.cpp)
+    target_include_directories(adapter_mock_tests PRIVATE tests/mock_sdk src)
+    target_link_libraries(adapter_mock_tests PRIVATE footy_core)
+    add_test(NAME adapter_mock_tests COMMAND adapter_mock_tests)
+endif()
+
+if(BAKKESMOD_SDK_DIR)
+    if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+        message(FATAL_ERROR "The BakkesMod DLL requires x64 MSVC")
+    endif()
+    if(NOT EXISTS "${BAKKESMOD_SDK_DIR}/include/bakkesmod/plugin/bakkesmodplugin.h"
+       OR NOT EXISTS "${BAKKESMOD_SDK_DIR}/lib/pluginsdk.lib")
+        message(FATAL_ERROR "BAKKESMOD_SDK_DIR must contain include/ and lib/pluginsdk.lib")
+    endif()
+    add_library(FootyPlugin SHARED src/FootyPlugin.cpp)
+    target_compile_definitions(FootyPlugin PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_include_directories(FootyPlugin PRIVATE "${BAKKESMOD_SDK_DIR}/include")
+    target_link_libraries(FootyPlugin PRIVATE footy_core "${BAKKESMOD_SDK_DIR}/lib/pluginsdk.lib")
+endif()
